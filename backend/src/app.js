@@ -21,6 +21,10 @@ app.use(express.json())
 app.use(express.urlencoded({extended: true}))
 app.use(cookieParser())
 
+app.get('/health', (req, res) => {
+	res.status(200).json({ status: 'ok', uptime: process.uptime() })
+})
+
 app.use('/api/auth/user', authRoute)
 
 app.use('/api/chat', chatRoute)
