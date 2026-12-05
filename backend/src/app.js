@@ -1,10 +1,21 @@
 const express = require('express');
+const cors = require('cors');
 const cookieParser = require('cookie-parser')
 
 const authRoute = require('./routers/auth.route.js')
 const chatRoute = require('./routers/chat.route.js')
 
 const app = express();
+
+const allowedOrigins = [
+	process.env.FRONTEND_URL,
+	'http://localhost:5173'
+].filter(Boolean)
+
+app.use(cors({
+	origin: allowedOrigins,
+	credentials: true
+}))
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}))

@@ -87,11 +87,30 @@ function logoutUSer(req,res){
     })
 }
 
+async function isLoggedIn(req,res){
+    const token = req.cookies.usertoken;
+    if(!token) {
+        return res.status(200).json({loggedIn: false});
+    }
+    try{
+        const decoded = jwt.verify(token, process.env.JWT_SECRET)
+        const user = await userModel.findOne({ email: decoded.email }).select("email fullName");
+        if (!user) {
+            return res.status(200).json({ loggedIn: false });
+        }
+        return res.status(200).json({ loggedIn: true, user });
+    }
+    catch(error){
+        return res.status(200).json({ loggedIn: false });
+    }
+
+}
 
 
 module.exports = { 
     registerUser,
     loginUser,
     logoutUSer,
+    isLoggedIn
     
  };

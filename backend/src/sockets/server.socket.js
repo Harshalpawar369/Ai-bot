@@ -2,8 +2,10 @@ const { Server } = require("socket.io");
 const cookie = require("cookie");
 const jwt = require("jsonwebtoken");
 const userModel = require("../models/user.model.js");
+const chatModel = require("../models/chat.model.js");
 const aiService = require("../services/ai.service.js");
 const messageModel = require("../models/message.model.js");
+const mongoose = require("mongoose");
 const { createMemory, queryMemory } = require("../services/vector.server.js");
 
 function initSocketServer(httpServer) {
@@ -12,23 +14,23 @@ function initSocketServer(httpServer) {
   io.use(async (socket, next) => {
     const cookies = cookie.parse(socket.request.headers?.cookie || "");
 
-    if (!cookies.token) {
-      next(new Error("Authentication error: No token provided"));
+    if (!cookies.usertoken) {
+      return next(new Error("Authentication error: No token provided"));
     }
 
     try {
-      const decoded = jwt.verify(cookies.token, process.env.JWT_SECRET);
-      const user = await userModel.findOne(decoded._id);
+      const decoded = jwt.verify(cookies.usertoken, process.env.JWT_SECRET);
+      const user = await userModel.findOne({ email: decoded.email });
 
       if (!user) {
-        next(new Error("Authentication error: User not found"));
+        return next(new Error("Authentication error: User not found"));
       }
 
       socket.user = user;
 
-      next();
+      return next();
     } catch (error) {
-      next(new Error("Authentication error: Invalid token"));
+      return next(new Error("Authentication error: Invalid token"));
     }
   });
 
@@ -37,12 +39,23 @@ function initSocketServer(httpServer) {
 
    socket.on("ai-message", async (messagePayload) => {
       try {
-        let parsedData = typeof messagePayload === "string" 
+        const parsedData = typeof messagePayload === "string"
           ? JSON.parse(messagePayload) 
           : messagePayload;
 
-        const chatId = parsedData.chat;
-        const userMessage = parsedData.message;
+        const chatId = parsedData?.chat;
+        const userMessage = typeof parsedData?.message === "string" ? parsedData.message.trim() : "";
+
+        if (!mongoose.Types.ObjectId.isValid(chatId) || !userMessage) {
+          socket.emit("error", "A valid chat and message are required.");
+          return;
+        }
+
+        const chat = await chatModel.findOne({ _id: chatId, user: socket.user._id });
+        if (!chat) {
+          socket.emit("error", "Chat not found.");
+          return;
+        }
 
         const [savedUserMessage, userVectors] = await Promise.all([
           messageModel.create({

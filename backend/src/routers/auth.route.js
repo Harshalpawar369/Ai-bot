@@ -8,6 +8,7 @@ router.post("/registerUser", authController.registerUser);
 router.post("/login", authController.loginUser);
 
 router.post("/logout", authController.logoutUSer);
+router.get('/loggedin', authController.isLoggedIn)
 
 
 module.exports = router;
