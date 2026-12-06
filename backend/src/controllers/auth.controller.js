@@ -4,10 +4,10 @@ const jwt = require("jsonwebtoken");
 const generateToken = require("../utils/generate.token.js"); // Adjust path as needed
 
 const cookieOptions = {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+  httpOnly: true,
+  secure: true,
+  sameSite: "none",
+  maxAge: 30 * 24 * 60 * 60 * 1000,
 };
 
 async function registerUser(req, res) {
