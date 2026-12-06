@@ -12,10 +12,12 @@ const allowedOrigins = [
 	'http://localhost:5173'
 ].filter(Boolean)
 
+app.set("trust proxy", 1);
+
 app.use(cors({
-	origin: allowedOrigins,
-	credentials: true
-}))
+  origin: "https://chat-bot-eta-ten.vercel.app",
+  credentials: true,
+}));
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}))
