@@ -1,11 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import { FiMenu, FiX } from 'react-icons/fi'
+import { useNavigate } from 'react-router-dom'
+import UserApi from '../../api/UserApi'
+import ChatContext from '../../context/ChatContext'
 import '../../styles/chats.css'
 import ChatInput from './ChatInput'
 import Chats from './Chats'
 import ChatSidebar from './ChatSidebar'
 
 function ChatSection() {
+  const { setLoggedIn, setUser, setChat, setChats, setMessages } = useContext(ChatContext)
+  const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const chatLayoutRef = useRef(null)
 
@@ -27,6 +32,22 @@ function ChatSection() {
       viewport?.removeEventListener('scroll', updateViewportHeight)
     }
   }, [])
+
+  const handleLogout = async () => {
+    try {
+      await UserApi.post('/logout', {}, { withCredentials: true })
+      setLoggedIn(false)
+      setUser(null)
+      setChat(null)
+      setChats([])
+      setMessages([])
+      navigate('/login')
+    } catch (error) {
+      const message = error?.response?.data?.message || 'Unable to log out. Please try again.'
+      window.alert(message)
+      console.error('Logout Error:', error)
+    }
+  }
 
   return (
     <section
@@ -63,7 +84,12 @@ function ChatSection() {
               <h1>Chat-Bot</h1>
             </div>
           </div>
-          <span className='chat-panel__status'>Online</span>
+          <div className='chat-panel__actions'>
+            <span className='chat-panel__status'>Online</span>
+            <button type='button' className='chat-panel__logout' onClick={handleLogout}>
+              Log out
+            </button>
+          </div>
         </header>
 
         <div className='chat-panel__body'>

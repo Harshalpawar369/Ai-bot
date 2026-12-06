@@ -9,9 +9,11 @@ function Login() {
     email: '',
     password: ''
   })
- const navigate = useNavigate()
+  const [errorMessage, setErrorMessage] = useState('')
+  const navigate = useNavigate()
   const { chatCheck } = useContext(ChatContext)
   const handleChange = (e) => {
+    setErrorMessage('')
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -20,6 +22,7 @@ function Login() {
 
   const handleSubmit = async  (e) => {
     e.preventDefault()
+    setErrorMessage('')
     try{
        await UserApi.post("/login", formData, {
         withCredentials: true,
@@ -29,6 +32,9 @@ function Login() {
        navigate('/')
     }
     catch(error){
+      const message = error?.response?.data?.message || 'Login failed. Please try again.'
+      setErrorMessage(message)
+      window.alert(message)
       console.error("Login Error:", error)
     }
   }
@@ -39,6 +45,7 @@ function Login() {
         <div className='form-box'>
           <h1 className='form-title'>Login</h1>
           <p className='form-subtitle'>Welcome back! Please login to your account.</p>
+          {errorMessage && <p className='form-error' role='alert'>{errorMessage}</p>}
           
           <form onSubmit={handleSubmit} className='form'>
             <div className='form-group'>

@@ -26,7 +26,9 @@ function Register() {
     setStatusMessage('')
 
     if (formData.password !== formData.confirmPassword) {
-      setStatusMessage('Passwords do not match!')
+      const message = 'Passwords do not match!'
+      setStatusMessage(message)
+      window.alert(message)
       return
     }
 
@@ -49,6 +51,7 @@ function Register() {
     } catch (error) {
       const message = error?.response?.data?.message || 'Registration failed'
       setStatusMessage(message)
+      window.alert(message)
       console.error('Register Error:', error)
     }
   }
@@ -59,7 +62,7 @@ function Register() {
         <div className='form-box'>
           <h1 className='form-title'>Register</h1>
           <p className='form-subtitle'>Create a new account to get started.</p>
-          {statusMessage && <p className='form-subtitle'>{statusMessage}</p>}
+          {statusMessage && <p className='form-subtitle' role='alert'>{statusMessage}</p>}
           
           <form onSubmit={handleSubmit} className='form'>
             <div className='form-group'>
