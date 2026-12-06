@@ -2,7 +2,7 @@ import axios from "axios";
 
 
 const instance = axios.create({
-  baseURL: "http://localhost:3000/api/auth/user",
+  baseURL: import.meta.env.VITE_USER_API_URL,
   headers: {
     "Content-Type": "application/json",
   },

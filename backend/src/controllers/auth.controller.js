@@ -1,116 +1,130 @@
 const userModel = require("../models/user.model.js");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const generateToken = require("../utils/generate.token.js"); // Adjust path as needed
 
+const cookieOptions = {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+};
 
 async function registerUser(req, res) {
     try {
-        const { email, fullName: {firstName, lastName}, password} = req.body;
+        const { email, fullName, password } = req.body;
 
-       
-        const isuserAlreadyExists = await userModel.findOne({ email });
-        if (isuserAlreadyExists) {
-            return res.status(400).json({ message: "User already exist" });
+        if (!email || !password || !fullName?.firstName) {
+            return res.status(400).json({ message: "All required fields must be provided" });
         }
 
-        
+        const isUserAlreadyExists = await userModel.findOne({ email });
+        if (isUserAlreadyExists) {
+            return res.status(400).json({ message: "User already exists" });
+        }
+
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        
         const createdUser = await userModel.create({
             email,
             fullName: {
-                firstName, lastName
+                firstName: fullName.firstName,
+                lastName: fullName.lastName || ""
             },
             password: hashedPassword,
         });
 
-       
-        const token = jwt.sign({ email }, process.env.JWT_SECRET);
+        const token = generateToken(createdUser._id, createdUser.role);
 
-        res.cookie("usertoken", token, { httpOnly: true, sameSite: 'lax' });
+        res.cookie("usertoken", token, cookieOptions);
         return res.status(201).json({
-            message: "user registred successfully",
+            message: "User registered successfully",
             user: {
+                _id: createdUser._id,
                 email: createdUser.email,
-                fullNameName: createdUser.fullName,
-                _id: createdUser._id
-            
+                fullName: createdUser.fullName,
+                role: createdUser.role
             }
         });
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Internal Server Error" });
+        console.error("Register Error:", error);
+        return res.status(500).json({ message: "Internal Server Error" });
     }
 }
 
-async function loginUser(req,res) {
-    const {email,password} = req.body;
+async function loginUser(req, res) {
+    try {
+        const { email, password } = req.body;
 
-    const checkUserexist = await userModel.findOne({
-    email
-})
+        if (!email || !password) {
+            return res.status(400).json({ message: "Email and password are required" });
+        }
 
-if(!checkUserexist){
-    return res.status(400).json({
-        message: "invalid email or password"
-    })
-} 
+        const user = await userModel.findOne({ email });
+        if (!user) {
+            return res.status(400).json({ message: "Invalid email or password" });
+        }
 
-const isPasswordValid = await bcrypt.compare(password, checkUserexist.password);
- 
-if(!isPasswordValid){
-    return res.status(400).json({
-        message: "invalid email or password"
-    })
-}
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+        if (!isPasswordValid) {
+            return res.status(400).json({ message: "Invalid email or password" });
+        }
 
-const token = jwt.sign({ email: checkUserexist.email }, process.env.JWT_SECRET);
+        const token = generateToken(user._id, user.role);
 
-res.cookie("usertoken", token, { httpOnly: true, sameSite: 'lax' });
-
-res.status(200).json({
-    message: "user logged-in succssefully",
-    user: {
-        email: checkUserexist.email,
-        fullName: checkUserexist.fullName
+        res.cookie("usertoken", token, cookieOptions);
+        return res.status(200).json({
+            message: "User logged in successfully",
+            user: {
+                _id: user._id,
+                email: user.email,
+                fullName: user.fullName,
+                role: user.role
+            }
+        });
+    } catch (error) {
+        console.error("Login Error:", error);
+        return res.status(500).json({ message: "Internal Server Error" });
     }
-})
-  
 }
 
-function logoutUSer(req,res){
-    res.clearCookie("usertoken");
-    res.status(200).json({
-        message: "logged out successfully"
-    })
+function logoutUser(req, res) {
+    res.clearCookie("usertoken", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production"
+    });
+    return res.status(200).json({ message: "Logged out successfully" });
 }
 
-async function isLoggedIn(req,res){
+async function isLoggedIn(req, res) {
     const token = req.cookies.usertoken;
-    if(!token) {
-        return res.status(200).json({loggedIn: false});
+    if (!token) {
+        return res.status(200).json({ loggedIn: false });
     }
-    try{
-        const decoded = jwt.verify(token, process.env.JWT_SECRET)
-        const user = await userModel.findOne({ email: decoded.email }).select("email fullName");
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const userQuery = decoded.userId
+            ? userModel.findById(decoded.userId)
+            : decoded.email
+                ? userModel.findOne({ email: decoded.email })
+                : null;
+        const user = userQuery ? await userQuery.select("email fullName role") : null;
+
         if (!user) {
             return res.status(200).json({ loggedIn: false });
         }
         return res.status(200).json({ loggedIn: true, user });
-    }
-    catch(error){
+    } catch (error) {
         return res.status(200).json({ loggedIn: false });
     }
-
 }
 
-
-module.exports = { 
+module.exports = {
     registerUser,
     loginUser,
-    logoutUSer,
+    logoutUser,
     isLoggedIn
-    
- };
+};

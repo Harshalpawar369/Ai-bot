@@ -20,7 +20,11 @@ function initSocketServer(httpServer) {
 
     try {
       const decoded = jwt.verify(cookies.usertoken, process.env.JWT_SECRET);
-      const user = await userModel.findOne({ email: decoded.email });
+      const user = decoded.userId
+        ? await userModel.findById(decoded.userId)
+        : decoded.email
+          ? await userModel.findOne({ email: decoded.email })
+          : null;
 
       if (!user) {
         return next(new Error("Authentication error: User not found"));

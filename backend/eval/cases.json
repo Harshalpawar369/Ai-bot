@@ -1,0 +1,12 @@
+[
+  {
+    "id": "basic-arithmetic",
+    "question": "What is 2 + 2? Reply with only the number.",
+    "expectedTerms": ["4"]
+  },
+  {
+    "id": "general-knowledge",
+    "question": "What is the capital of France? Reply with only the city name.",
+    "expectedTerms": ["Paris"]
+  }
+]

@@ -1,13 +1,21 @@
-import React, { useContext } from 'react'
+import React, { useContext, useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import ChatContext from '../../context/ChatContext'
 
 function Chats() {
   const { messages, loadingHistory } = useContext(ChatContext)
+  const chatsRef = useRef(null)
+
+  useEffect(() => {
+    const chatsElement = chatsRef.current
+    if (chatsElement) {
+      chatsElement.scrollTo({ top: chatsElement.scrollHeight, behavior: 'smooth' })
+    }
+  }, [messages, loadingHistory])
 
   return (
-    <div className='chats'>
+    <div className='chats' ref={chatsRef}>
       {loadingHistory ? (
         <p className='chat-history__status'>Loading conversation...</p>
       ) : messages.length === 0 ? (

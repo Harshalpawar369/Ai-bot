@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 const { Pinecone } = require("@pinecone-database/pinecone");
 
 const pc = new Pinecone({

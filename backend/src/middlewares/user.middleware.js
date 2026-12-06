@@ -11,7 +11,11 @@ async function authRoleMiddleware(req, res, next) {
   const tryUserToken = async () => {
     if (!userToken) return false;
     const decoded = jwt.verify(userToken, process.env.JWT_SECRET);
-    const user = await userModel.findOne({ email: decoded.email });
+    const user = decoded.userId
+      ? await userModel.findById(decoded.userId)
+      : decoded.email
+        ? await userModel.findOne({ email: decoded.email })
+        : null;
     if (user) {
       req.user = user;
       req.role = "user";
